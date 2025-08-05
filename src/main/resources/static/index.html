@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>IRCTC Ticket Booking</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f3f3;
+      padding: 20px;
+    }
+    h2 {
+      color: #2c3e50;
+    }
+    form, .result {
+      background: #fff;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #2c3e50;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .result {
+      border-left: 4px solid green;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Book Your Train Ticket</h2>
+  <form id="bookingForm">
+    <label>Name:</label>
+    <input type="text" name="passengerName" required>
+
+    <label>Mobile No:</label>
+    <input type="number" name="mobileNo" required>
+
+    <label>Email:</label>
+    <input type="email" name="emailId">
+
+    <label>Address:</label>
+    <input type="text" name="address">
+
+    <label>Age:</label>
+    <input type="number" name="age">
+
+    <label>Gender:</label>
+    <select name="gender">
+      <option>Male</option>
+      <option>Female</option>
+      <option>Other</option>
+    </select>
+
+    <label>Source:</label>
+    <input type="text" name="source">
+
+    <label>Destination:</label>
+    <input type="text" name="destination">
+
+    <label>Journey Date:</label>
+    <input type="date" name="journeyDate">
+
+    <label>Train No:</label>
+    <input type="number" name="trainNo">
+
+    <label>Train Name:</label>
+    <input type="text" name="trainName">
+
+    <button type="submit">Book Ticket</button>
+  </form>
+
+  <div class="result" id="bookingResult"></div>
+
+  <h2>Check Ticket by PNR</h2>
+  <form id="pnrForm">
+    <label>Enter PNR:</label>
+    <input type="text" id="pnrInput" required>
+    <button type="submit">Check Ticket</button>
+  </form>
+
+  <div class="result" id="ticketInfo"></div>
+
+  <script>
+    // Booking form
+    document.getElementById('bookingForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const jsonData = {};
+      formData.forEach((value, key) => jsonData[key] = value);
+
+      fetch('http://localhost:9090/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(jsonData)
+      })
+        .then(res => res.text())
+        .then(data => {
+          document.getElementById('bookingResult').innerText = "Ticket Booked Successfully! " + data;
+          this.reset();
+        })
+        .catch(err => {
+          document.getElementById('bookingResult').innerText = "Error booking ticket.";
+          console.error(err);
+        });
+    });
+
+    // PNR search form
+    document.getElementById('pnrForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const pnr = document.getElementById('pnrInput').value;
+
+      fetch(`http://localhost:9090/tickets/${pnr}`)
+        .then(res => res.json())
+        .then(ticket => {
+          const info = `
+            <strong>Passenger:</strong> ${ticket.passengerName}<br>
+            <strong>Train:</strong> ${ticket.trainName} (${ticket.trainNo})<br>
+            <strong>Date:</strong> ${ticket.journeyDate}<br>
+            <strong>From:</strong> ${ticket.source} <strong>To:</strong> ${ticket.destination}<br>
+            <strong>Status:</strong> ${ticket.ticketStatus}<br>
+            <strong>Cost:</strong> ₹${ticket.cost}<br>
+            <strong>PNR:</strong> ${ticket.pnr}
+          `;
+          document.getElementById('ticketInfo').innerHTML = info;
+        })
+        .catch(err => {
+          document.getElementById('ticketInfo').innerText = "Ticket not found.";
+          console.error(err);
+        });
+    });
+  </script>
+
+</body>
+</html>
